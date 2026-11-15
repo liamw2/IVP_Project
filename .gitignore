@@ -1,0 +1,14 @@
+# Model weights (too large for GitHub)
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+
+# Python and Jupyter caches
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Datasets
+dataset/
+vimeo_triplet/
