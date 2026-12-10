@@ -1,0 +1,80 @@
+epoch   1/80 | lr 2.00e-04 | train loss 0.0243 | val loss 0.0200 | val PSNR 29.53 | 361s  (best)
+epoch   2/80 | lr 2.00e-04 | train loss 0.0189 | val loss 0.0178 | val PSNR 30.53 | 372s  (best)
+epoch   3/80 | lr 2.00e-04 | train loss 0.0171 | val loss 0.0164 | val PSNR 31.15 | 341s  (best)
+epoch   4/80 | lr 1.99e-04 | train loss 0.0163 | val loss 0.0159 | val PSNR 31.42 | 341s  (best)
+epoch   5/80 | lr 1.99e-04 | train loss 0.0157 | val loss 0.0153 | val PSNR 31.75 | 354s  (best)
+epoch   6/80 | lr 1.98e-04 | train loss 0.0153 | val loss 0.0149 | val PSNR 31.95 | 358s  (best)
+epoch   7/80 | lr 1.97e-04 | train loss 0.0150 | val loss 0.0147 | val PSNR 32.07 | 351s  (best)
+epoch   8/80 | lr 1.96e-04 | train loss 0.0147 | val loss 0.0145 | val PSNR 32.17 | 341s  (best)
+epoch   9/80 | lr 1.95e-04 | train loss 0.0145 | val loss 0.0143 | val PSNR 32.30 | 344s  (best)
+epoch  10/80 | lr 1.94e-04 | train loss 0.0144 | val loss 0.0142 | val PSNR 32.40 | 343s  (best)
+epoch  11/80 | lr 1.92e-04 | train loss 0.0142 | val loss 0.0141 | val PSNR 32.43 | 321s  (best)
+epoch  12/80 | lr 1.91e-04 | train loss 0.0141 | val loss 0.0139 | val PSNR 32.54 | 309s  (best)
+epoch  13/80 | lr 1.89e-04 | train loss 0.0140 | val loss 0.0139 | val PSNR 32.51 | 307s
+epoch  14/80 | lr 1.87e-04 | train loss 0.0140 | val loss 0.0138 | val PSNR 32.52 | 307s
+epoch  15/80 | lr 1.85e-04 | train loss 0.0139 | val loss 0.0138 | val PSNR 32.59 | 307s  (best)
+epoch  16/80 | lr 1.83e-04 | train loss 0.0138 | val loss 0.0136 | val PSNR 32.69 | 307s  (best)
+epoch  17/80 | lr 1.81e-04 | train loss 0.0137 | val loss 0.0135 | val PSNR 32.72 | 307s  (best)
+epoch  18/80 | lr 1.79e-04 | train loss 0.0136 | val loss 0.0134 | val PSNR 32.81 | 307s  (best)
+epoch  19/80 | lr 1.76e-04 | train loss 0.0136 | val loss 0.0135 | val PSNR 32.80 | 307s
+epoch  20/80 | lr 1.74e-04 | train loss 0.0135 | val loss 0.0134 | val PSNR 32.86 | 307s  (best)
+epoch  21/80 | lr 1.71e-04 | train loss 0.0135 | val loss 0.0132 | val PSNR 32.93 | 307s  (best)
+epoch  22/80 | lr 1.68e-04 | train loss 0.0134 | val loss 0.0132 | val PSNR 32.94 | 307s  (best)
+epoch  23/80 | lr 1.65e-04 | train loss 0.0134 | val loss 0.0131 | val PSNR 32.99 | 307s  (best)
+epoch  24/80 | lr 1.62e-04 | train loss 0.0133 | val loss 0.0131 | val PSNR 33.00 | 307s  (best)
+epoch  25/80 | lr 1.59e-04 | train loss 0.0132 | val loss 0.0132 | val PSNR 32.94 | 307s
+epoch  26/80 | lr 1.56e-04 | train loss 0.0132 | val loss 0.0130 | val PSNR 33.08 | 307s  (best)
+epoch  27/80 | lr 1.52e-04 | train loss 0.0131 | val loss 0.0130 | val PSNR 33.07 | 307s
+epoch  28/80 | lr 1.49e-04 | train loss 0.0131 | val loss 0.0129 | val PSNR 33.16 | 307s  (best)
+epoch  29/80 | lr 1.46e-04 | train loss 0.0130 | val loss 0.0128 | val PSNR 33.20 | 307s  (best)
+epoch  30/80 | lr 1.42e-04 | train loss 0.0130 | val loss 0.0129 | val PSNR 33.15 | 307s
+epoch  31/80 | lr 1.39e-04 | train loss 0.0129 | val loss 0.0127 | val PSNR 33.25 | 305s  (best)
+epoch  32/80 | lr 1.35e-04 | train loss 0.0129 | val loss 0.0126 | val PSNR 33.27 | 307s  (best)
+epoch  33/80 | lr 1.31e-04 | train loss 0.0128 | val loss 0.0127 | val PSNR 33.21 | 307s
+epoch  34/80 | lr 1.28e-04 | train loss 0.0128 | val loss 0.0126 | val PSNR 33.33 | 307s  (best)
+epoch  35/80 | lr 1.24e-04 | train loss 0.0128 | val loss 0.0126 | val PSNR 33.27 | 307s
+epoch  36/80 | lr 1.20e-04 | train loss 0.0127 | val loss 0.0125 | val PSNR 33.37 | 307s  (best)
+epoch  37/80 | lr 1.16e-04 | train loss 0.0127 | val loss 0.0125 | val PSNR 33.36 | 307s
+epoch  38/80 | lr 1.12e-04 | train loss 0.0127 | val loss 0.0125 | val PSNR 33.34 | 307s
+epoch  39/80 | lr 1.08e-04 | train loss 0.0126 | val loss 0.0125 | val PSNR 33.37 | 307s
+epoch  40/80 | lr 1.04e-04 | train loss 0.0126 | val loss 0.0125 | val PSNR 33.33 | 307s
+epoch  41/80 | lr 1.01e-04 | train loss 0.0126 | val loss 0.0123 | val PSNR 33.44 | 307s  (best)
+epoch  42/80 | lr 9.66e-05 | train loss 0.0126 | val loss 0.0124 | val PSNR 33.43 | 307s
+epoch  43/80 | lr 9.27e-05 | train loss 0.0125 | val loss 0.0124 | val PSNR 33.44 | 307s  (best)
+epoch  44/80 | lr 8.88e-05 | train loss 0.0125 | val loss 0.0123 | val PSNR 33.44 | 307s
+epoch  45/80 | lr 8.49e-05 | train loss 0.0125 | val loss 0.0123 | val PSNR 33.49 | 307s  (best)
+epoch  46/80 | lr 8.11e-05 | train loss 0.0125 | val loss 0.0123 | val PSNR 33.48 | 307s
+epoch  47/80 | lr 7.73e-05 | train loss 0.0125 | val loss 0.0123 | val PSNR 33.47 | 307s
+epoch  48/80 | lr 7.35e-05 | train loss 0.0124 | val loss 0.0122 | val PSNR 33.50 | 307s  (best)
+epoch  49/80 | lr 6.98e-05 | train loss 0.0124 | val loss 0.0122 | val PSNR 33.50 | 307s
+epoch  50/80 | lr 6.61e-05 | train loss 0.0124 | val loss 0.0122 | val PSNR 33.55 | 307s  (best)
+epoch  51/80 | lr 6.24e-05 | train loss 0.0124 | val loss 0.0122 | val PSNR 33.49 | 307s
+epoch  52/80 | lr 5.88e-05 | train loss 0.0124 | val loss 0.0122 | val PSNR 33.57 | 307s  (best)
+epoch  53/80 | lr 5.53e-05 | train loss 0.0124 | val loss 0.0122 | val PSNR 33.55 | 307s
+epoch  54/80 | lr 5.19e-05 | train loss 0.0123 | val loss 0.0121 | val PSNR 33.56 | 307s
+epoch  55/80 | lr 4.85e-05 | train loss 0.0123 | val loss 0.0121 | val PSNR 33.59 | 307s  (best)
+epoch  56/80 | lr 4.52e-05 | train loss 0.0123 | val loss 0.0121 | val PSNR 33.60 | 307s  (best)
+epoch  57/80 | lr 4.20e-05 | train loss 0.0123 | val loss 0.0121 | val PSNR 33.60 | 307s
+epoch  58/80 | lr 3.89e-05 | train loss 0.0123 | val loss 0.0121 | val PSNR 33.59 | 307s
+epoch  59/80 | lr 3.59e-05 | train loss 0.0123 | val loss 0.0121 | val PSNR 33.60 | 307s
+epoch  60/80 | lr 3.30e-05 | train loss 0.0123 | val loss 0.0121 | val PSNR 33.59 | 307s
+epoch  61/80 | lr 3.01e-05 | train loss 0.0122 | val loss 0.0121 | val PSNR 33.61 | 307s  (best)
+epoch  62/80 | lr 2.74e-05 | train loss 0.0122 | val loss 0.0120 | val PSNR 33.63 | 307s  (best)
+epoch  63/80 | lr 2.48e-05 | train loss 0.0122 | val loss 0.0120 | val PSNR 33.64 | 307s  (best)
+epoch  64/80 | lr 2.24e-05 | train loss 0.0122 | val loss 0.0120 | val PSNR 33.63 | 307s
+epoch  65/80 | lr 2.00e-05 | train loss 0.0122 | val loss 0.0120 | val PSNR 33.64 | 307s
+epoch  66/80 | lr 1.78e-05 | train loss 0.0122 | val loss 0.0120 | val PSNR 33.64 | 307s
+epoch  67/80 | lr 1.57e-05 | train loss 0.0122 | val loss 0.0120 | val PSNR 33.66 | 307s  (best)
+epoch  68/80 | lr 1.37e-05 | train loss 0.0122 | val loss 0.0120 | val PSNR 33.67 | 307s  (best)
+epoch  69/80 | lr 1.18e-05 | train loss 0.0122 | val loss 0.0120 | val PSNR 33.65 | 307s
+epoch  70/80 | lr 1.01e-05 | train loss 0.0122 | val loss 0.0120 | val PSNR 33.67 | 307s  (best)
+epoch  71/80 | lr 8.57e-06 | train loss 0.0121 | val loss 0.0120 | val PSNR 33.67 | 307s
+epoch  72/80 | lr 7.15e-06 | train loss 0.0122 | val loss 0.0120 | val PSNR 33.67 | 307s
+epoch  73/80 | lr 5.87e-06 | train loss 0.0121 | val loss 0.0120 | val PSNR 33.67 | 307s  (best)
+epoch  74/80 | lr 4.74e-06 | train loss 0.0121 | val loss 0.0120 | val PSNR 33.67 | 307s
+epoch  75/80 | lr 3.75e-06 | train loss 0.0121 | val loss 0.0120 | val PSNR 33.68 | 307s  (best)
+epoch  76/80 | lr 2.91e-06 | train loss 0.0121 | val loss 0.0120 | val PSNR 33.68 | 307s  (best)
+epoch  77/80 | lr 2.23e-06 | train loss 0.0121 | val loss 0.0119 | val PSNR 33.68 | 307s
+epoch  78/80 | lr 1.69e-06 | train loss 0.0121 | val loss 0.0119 | val PSNR 33.69 | 307s  (best)
+epoch  79/80 | lr 1.31e-06 | train loss 0.0121 | val loss 0.0119 | val PSNR 33.68 | 307s
+epoch  80/80 | lr 1.08e-06 | train loss 0.0121 | val loss 0.0119 | val PSNR 33.68 | 307s

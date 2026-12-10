@@ -4,12 +4,35 @@ import torch
 from torch.utils.data import Dataset
 from torchvision.io import read_image
 
+SPLIT_DIR = Path(__file__).parent / "splits"
+
+
+def make_splits(root, n_val=500, seed=0):
+    """Hold out n_val triplets from the official train list as a validation set."""
+    items = (Path(root) / "tri_trainlist.txt").read_text().split()
+    val = sorted(random.Random(seed).sample(items, n_val))
+    val_set = set(val)
+    train = [s for s in items if s not in val_set]
+    SPLIT_DIR.mkdir(exist_ok=True)
+    (SPLIT_DIR / "train.txt").write_text("\n".join(train) + "\n")
+    (SPLIT_DIR / "val.txt").write_text("\n".join(val) + "\n")
+    return len(train), len(val)
+
 
 class VimeoTriplet(Dataset):
+    """Returns (frame0, frame_mid, frame1), each a 3xHxW tensor in [0, 1].
+
+    split: "train" or "val" read from splits/, "test" reads the official test list.
+    Augmentation is applied only to "train".
+    """
+
     def __init__(self, root, split="train", crop=256, limit=None):
         self.root = Path(root)
-        name = "tri_trainlist.txt" if split == "train" else "tri_testlist.txt"
-        items = (self.root / name).read_text().split()
+        if split == "test":
+            list_path = self.root / "tri_testlist.txt"
+        else:
+            list_path = SPLIT_DIR / f"{split}.txt"
+        items = list_path.read_text().split()
         if limit:
             items = random.Random(0).sample(items, limit)
         self.items = items
