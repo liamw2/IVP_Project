@@ -1,7 +1,7 @@
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-
+from torchvision.ops import DeformConv2d
 
 def sobel_edge(x):
     kx = torch.tensor([[-1., 0., 1.], [-2., 0., 2.], [-1., 0., 1.]], device=x.device)
@@ -100,3 +100,77 @@ class MiniVFIFlow(MiniVFI):
 
     def forward(self, f0, f1):
         return self.synthesize(f0, f1)[0]
+
+
+def local_correlation(f0, f1, max_disp=4):
+    """Cost volume: correlation between f0 and f1 shifted by up to max_disp pixels in each direction."""
+    B, C, H, W = f0.shape
+    f1p = F.pad(f1, [max_disp] * 4)
+    corr = []
+    for dy in range(2 * max_disp + 1):
+        for dx in range(2 * max_disp + 1):
+            corr.append((f0 * f1p[:, :, dy:dy + H, dx:dx + W]).mean(dim=1, keepdim=True))
+    return F.leaky_relu(torch.cat(corr, dim=1), 0.1)
+
+
+def soft_clamp(x, limit):
+    return limit * torch.tanh(x / limit)
+
+
+class MiniVFIDeform(MiniVFI):
+    """Method B ("PDWN-lite"): v0 plus coarse-to-fine deformable alignment before fusion. At 1/4 resolution, offsets for both frames are predicted from their features and a local cost volume, and each frame's features are aligned with a deformable convolution.
+    The offsets are upsampled to 1/2 resolution, refined, and used to align the features there. Full-resolution features and the output head are the same as in v0.
+    """
+
+    def __init__(self, use_edge=True, max_disp=4):
+        super().__init__(use_edge)
+        self.max_disp = max_disp
+        n_off = 2 * 3 * 3  # (dy, dx) for each position of a 3x3 kernel
+
+        corr_ch = (2 * max_disp + 1) ** 2
+        self.offset3 = nn.Sequential(nn.Conv2d(128 + 128 + corr_ch, 64, kernel_size=3, padding=1), nn.ReLU(),
+                                     nn.Conv2d(64, 2 * n_off, kernel_size=3, padding=1))
+        self.offset2 = nn.Sequential(nn.Conv2d(64 + 64 + 2 * n_off, 32, kernel_size=3, padding=1), nn.ReLU(),
+                                     nn.Conv2d(32, 2 * n_off, kernel_size=3, padding=1))
+        # Zero init: offsets start at 0, so the deformable convolutions start as ordinary convolutions.
+        for head in (self.offset3[-1], self.offset2[-1]):
+            nn.init.zeros_(head.weight)
+            nn.init.zeros_(head.bias)
+
+        self.align3 = DeformConv2d(128, 128, kernel_size=3, padding=1)
+        self.align2 = DeformConv2d(64, 64, kernel_size=3, padding=1)
+
+    def align(self, f0, f1):
+        a1, a2, a3 = self.encode(f0)
+        b1, b2, b3 = self.encode(f1)
+
+        # 1/4 resolution: offsets from features and cost volume (limit: 8 px = 32 px at full resolution)
+        corr = local_correlation(a3, b3, self.max_disp)
+        off3 = soft_clamp(self.offset3(torch.cat([a3, b3, corr], dim=1)), 8.0)
+        off3_0, off3_1 = off3.chunk(2, dim=1)
+        al3_0, al3_1 = self.align3(a3, off3_0), self.align3(b3, off3_1)
+
+        # 1/2 resolution: upsample the offsets (values x2) and refine them
+        up = F.interpolate(off3, scale_factor=2, mode="bilinear", align_corners=False) * 2
+        off2 = soft_clamp(up + self.offset2(torch.cat([a2, b2, up], dim=1)), 16.0)
+        off2_0, off2_1 = off2.chunk(2, dim=1)
+        al2_0, al2_1 = self.align2(a2, off2_0), self.align2(b2, off2_1)
+
+        return (a1, al2_0, al3_0), (b1, al2_1, al3_1), off3, off2
+
+    def decode(self, f0, f1):
+        (a1, a2, a3), (b1, b2, b3), _, _ = self.align(f0, f1)
+
+        m1 = self.fuse1(torch.cat([a1, b1], dim=1))
+        m2 = self.fuse2(torch.cat([a2, b2], dim=1))
+        m3 = self.fuse3(torch.cat([a3, b3], dim=1))
+
+        d2 = self.dec2(torch.cat([self.up(m3), m2], dim=1))
+        d1 = self.dec1(torch.cat([self.up(d2), m1], dim=1))
+        return d1
+
+    def offsets(self, f0, f1):
+        """For visualization: mean offset (in full-resolution pixels) of frame 0 at 1/2 resolution."""
+        _, _, _, off2 = self.align(f0, f1)
+        off0 = off2[:, :18].view(off2.shape[0], 9, 2, *off2.shape[-2:]).mean(dim=1)
+        return off0 * 2
