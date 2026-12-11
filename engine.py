@@ -27,8 +27,6 @@ def evaluate(model, loader, device):
 
 
 def train_model(model, train_loader, val_loader, device, num_epochs, lr, name, min_lr=1e-6):
-    """Adam + cosine LR schedule. Saves the best (by val PSNR) and the last weights,
-    and writes a text log and a JSON history after every epoch."""
     Path("checkpoints").mkdir(exist_ok=True)
     Path("logs").mkdir(exist_ok=True)
     best_path = Path("checkpoints") / f"{name}.pt"

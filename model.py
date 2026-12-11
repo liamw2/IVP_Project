@@ -132,7 +132,8 @@ class MiniVFIDeform(MiniVFI):
                                      nn.Conv2d(64, 2 * n_off, kernel_size=3, padding=1))
         self.offset2 = nn.Sequential(nn.Conv2d(64 + 64 + 2 * n_off, 32, kernel_size=3, padding=1), nn.ReLU(),
                                      nn.Conv2d(32, 2 * n_off, kernel_size=3, padding=1))
-        # Zero init: offsets start at 0, so the deformable convolutions start as ordinary convolutions.
+        
+        # Zero init, offsets start at 0, so the deformable convolutions start as ordinary convolutions.
         for head in (self.offset3[-1], self.offset2[-1]):
             nn.init.zeros_(head.weight)
             nn.init.zeros_(head.bias)
@@ -144,13 +145,13 @@ class MiniVFIDeform(MiniVFI):
         a1, a2, a3 = self.encode(f0)
         b1, b2, b3 = self.encode(f1)
 
-        # 1/4 resolution: offsets from features and cost volume (limit: 8 px = 32 px at full resolution)
+        # 1/4 resolution, offsets from features and cost volume 
         corr = local_correlation(a3, b3, self.max_disp)
         off3 = soft_clamp(self.offset3(torch.cat([a3, b3, corr], dim=1)), 8.0)
         off3_0, off3_1 = off3.chunk(2, dim=1)
         al3_0, al3_1 = self.align3(a3, off3_0), self.align3(b3, off3_1)
 
-        # 1/2 resolution: upsample the offsets (values x2) and refine them
+        # 1/2 resolution, upsample the offsets and refine them
         up = F.interpolate(off3, scale_factor=2, mode="bilinear", align_corners=False) * 2
         off2 = soft_clamp(up + self.offset2(torch.cat([a2, b2, up], dim=1)), 16.0)
         off2_0, off2_1 = off2.chunk(2, dim=1)
@@ -170,7 +171,7 @@ class MiniVFIDeform(MiniVFI):
         return d1
 
     def offsets(self, f0, f1):
-        """For visualization: mean offset (in full-resolution pixels) of frame 0 at 1/2 resolution."""
+        """mean offset of frame 0 at 1/2 resolution."""
         _, _, _, off2 = self.align(f0, f1)
         off0 = off2[:, :18].view(off2.shape[0], 9, 2, *off2.shape[-2:]).mean(dim=1)
         return off0 * 2

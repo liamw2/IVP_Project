@@ -9,6 +9,7 @@ SPLIT_DIR = Path(__file__).parent / "splits"
 
 def make_splits(root, n_val=500, seed=0):
     """Hold out n_val triplets from the official train list as a validation set."""
+    
     items = (Path(root) / "tri_trainlist.txt").read_text().split()
     val = sorted(random.Random(seed).sample(items, n_val))
     val_set = set(val)
@@ -20,12 +21,7 @@ def make_splits(root, n_val=500, seed=0):
 
 
 class VimeoTriplet(Dataset):
-    """Returns (frame0, frame_mid, frame1), each a 3xHxW tensor in [0, 1].
-
-    split: "train" or "val" read from splits/, "test" reads the official test list.
-    Augmentation is applied only to "train".
-    """
-
+    """Returns (frame0, frame_mid, frame1), each a 3xHxW tensor in [0, 1]. split: "train" or "val" read from splits/, "test" reads the official test list. Augmentation is applied only to "train". """
     def __init__(self, root, split="train", crop=256, limit=None):
         self.root = Path(root)
         if split == "test":
