@@ -7,23 +7,27 @@ prior (Sobel edges) to the network and fuses the two frames in feature space. It
 **not** a reproduction of FeatureFlow: it reuses none of its code and has no deformable
 alignment, no BDCN edge network and no second refinement stage.
 
-## Current status (Dec 10)
+## Current status (Dec 10, evening)
 
-- v0 retrained on the full training set (80 epochs, cosine LR): **best val PSNR 33.69 dB** (epoch 78).
-- Training has converged: the last 20 epochs added only ~0.1 dB. Further gains need
-  architectural changes, not more training.
-- Next: full test-set evaluation, then the ablation and the two motion experiments below.
+- v0 retrained on the full training set (80 epochs, cosine LR): **test PSNR 33.21 dB,
+  SSIM 0.9411** (linear blend: 25.61 dB, 0.7534). Training has converged.
+- **Sobel ablation:** removing the Sobel edge input does not hurt; it is slightly better
+  (+0.12 dB on the test set).
+- **Method A (flow warping) works:** +1.19 dB over v0 under the same 5k training budget,
+  and the gain grows with motion (+0.82 / +1.10 / +1.65 dB for small / medium / large motion).
+- Tonight: Method A trained on the full training set (`04_flow_warp_full.ipynb`, 80 epochs).
+- Next: Method B on the 5k subset.
 
 ## Plan
 
 | Step | Notebook | What it answers | Status |
 |---|---|---|---|
 | 1 | `v0_full_train.ipynb` | How far does v0 get with all data and longer training? | Done |
-| 2 | `02_test_eval.ipynb` | PSNR/SSIM on the full 3,782-triplet test set (linear blend, midterm v0, v0_full); saves per-image scores to `results/` | In progress |
-| 3 | `03_ablation_rgb_only.ipynb` | Does the Sobel edge prior help? 5k v0 (the control for all comparison runs) vs. v0 without Sobel | Dec 10 |
-| 4 | `04_flow_warp.ipynb` | **Method A.** Does explicit motion in pixel space reduce blur? | Dec 10 |
-| 5 | `05_deform_align.ipynb` | **Method B.** Does explicit alignment in feature space reduce blur? | Dec 10–11 |
-| 6 | — | Train the better of A and B on the full training set (overnight) and evaluate it on the test set | Dec 11 |
+| 2 | `02_test_eval.ipynb` | PSNR/SSIM on the full 3,782-triplet test set (linear blend, midterm v0, v0_full); saves per-image scores to `results/`. New models are added here as they are trained | Done |
+| 3 | `03_ablation_rgb_only.ipynb` | Does the Sobel edge prior help? 5k v0 (the control for all comparison runs) vs. v0 without Sobel | Done |
+| 4 | `04_flow_warp.ipynb` | **Method A.** Does explicit motion in pixel space reduce blur? | Done |
+| 5 | `04_flow_warp_full.ipynb` | Method A on the full training set (80 epochs, same settings as v0_full), started early because A already clearly beats v0 | Running overnight |
+| 6 | `05_deform_align.ipynb` | **Method B.** Does explicit alignment in feature space reduce blur? If B beats A on the 5k subset, B is also trained on the full set | Dec 11 |
 | 7 | `06_failure_analysis.ipynb` | Where do the gains come from? Test set split into small/medium/large motion (using linear-blend PSNR as a proxy); visual comparisons | Dec 11 |
 | opt. | — | Edge loss (Sobel loss on prediction vs. ground truth), occlusion-aware blending, or a second refinement stage, only if time allows | — |
 | — | — | Presentation (Dec 15) and final report (Dec 18) | Dec 12–18 |
@@ -90,11 +94,12 @@ To keep results comparable:
 | Path | Purpose |
 |---|---|
 | `data.py` | `VimeoTriplet` dataset (`train` / `val` / `test`) and `make_splits` |
-| `model.py` | `MiniVFI` (use `use_edge=False` for the RGB-only ablation) |
+| `model.py` | `MiniVFI` (v0; `use_edge=False` for the RGB-only ablation) and `MiniVFIFlow` (Method A) |
 | `engine.py` | Charbonnier loss, `evaluate`, `train_model` (Adam + cosine LR, logging, checkpoints) |
 | `metrics.py` | `psnr`, `ssim` for one predicted frame |
 | `splits/` | `train.txt` (50,813) and `val.txt` (500). Committed so everyone uses the same split |
 | `logs/` | Per-epoch training logs and loss/PSNR history |
+| `results/` | Per-image test scores (`test_per_image.csv`) |
 | `checkpoints/` | Model weights. **Not in Git** (ask Haoyuan for the files) |
 | `baseline.ipynb` | Midterm baseline. Kept as a record; **do not re-run** (the data split has changed since) |
 | `dataset_check.ipynb` | Dataset integrity check |
@@ -142,14 +147,58 @@ takes about 5 minutes; 80 epochs take about 7 hours.
 
 ## Results so far
 
-| Method | Training | Evaluated on | PSNR (dB) | SSIM |
-|---|---|---|---|---|
-| Linear blend | — | old val (500 from test list) | 25.71 | 0.7626 |
-| v0 (midterm) | 5k, 20 epochs | old val (500 from test list) | 30.70 | — |
-| v0_full | 50,813, 80 epochs | new val (`splits/val.txt`) | 33.69 | — |
+### Test set (all 3,782 triplets) — numbers for the report
 
-The old and new validation sets differ, so 30.70 and 33.69 are **not directly
-comparable**. Comparable test-set numbers come from `02_test_eval.ipynb`.
+| Method | Training | PSNR (dB) | SSIM |
+|---|---|---|---|
+| Linear blend | — | 25.61 | 0.7534 |
+| v0 (midterm) | 5k (old split), 20 epochs, constant LR | 30.69 | 0.8956 |
+| v0_5k (control) | 5k, 40 epochs, cosine LR | 30.86 | 0.8995 |
+| v0_5k_rgb (no Sobel) | 5k, 40 epochs, cosine LR | 30.98 | 0.9021 |
+| flow_warp_5k (Method A) | 5k, 40 epochs, cosine LR | **32.05** | **0.9243** |
+| v0_full | 50,813, 80 epochs, cosine LR | **33.21** | **0.9411** |
+
+Comparisons under the same 5k budget (paired over the 3,782 test triplets):
+
+| Comparison | Mean ΔPSNR | Test images improved |
+|---|---|---|
+| No Sobel vs. v0_5k | +0.12 dB | 74% |
+| Method A vs. v0_5k | +1.19 dB | 78% |
+
+- **Sobel edges do not help.** A Sobel map is a fixed 3×3 linear filter, which the first
+  convolution layer can learn by itself, so the extra input is redundant. This does not
+  contradict FeatureFlow, whose BDCN edges come from a trained deep network. One training
+  seed only, so we report it as "no improvement" rather than "harmful".
+- **Explicit motion is the main lever.** Method A changes only the output head (66 extra
+  parameters) and gains +1.19 dB.
+- Full training adds +2.35 dB over v0_5k and +2.52 dB over the midterm v0, with the same architecture.
+- v0_full is +7.60 dB over the linear blend.
+
+Gain of Method A over v0_5k by motion size (test set split into thirds by linear-blend
+PSNR, a proxy for how much the two frames differ):
+
+| Motion | Triplets | Linear blend | v0_5k | Method A | Gain of A |
+|---|---|---|---|---|---|
+| Small | 1,261 | 30.68 | 35.43 | 36.25 | +0.82 |
+| Medium | 1,260 | 25.33 | 30.61 | 31.71 | +1.10 |
+| Large | 1,261 | 20.83 | 26.54 | 28.18 | +1.65 |
+
+The gain grows with motion, as expected if it comes from handling motion. Caveat:
+linear-blend PSNR also depends on texture (a flat region gives a high score even when it
+moves), so it is only a rough proxy.
+- The midterm v0 used 500 test triplets to pick its best epoch, so its test number is
+  slightly optimistic. Its score on the full test set (30.69) is almost the same as on those
+  500 triplets (30.70), so the effect is small.
+- Per-image scores are in `results/test_per_image.csv` (used later for the failure analysis).
+
+### Validation (training logs only, not for the report)
+
+| Method | Validation set | Best val PSNR (dB) |
+|---|---|---|
+| v0 (midterm) | old: 500 from the test list | 30.70 |
+| v0_full | new: `splits/val.txt` | 33.69 |
+
+The old and new validation sets differ, so these two are not directly comparable.
 
 ## Evaluation
 
