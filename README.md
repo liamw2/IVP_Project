@@ -18,7 +18,7 @@ alignment, no BDCN edge network and no second refinement stage.
 | 5 | `04_flow_warp_full.ipynb` | Method A on the full training set (80 epochs, same settings as v0_full), started early because A already clearly beats v0 | Done |
 | 6 | `05_deform_align.ipynb` | **Method B.** Does explicit alignment in feature space reduce blur? If B beats A on the 5k subset, B is also trained on the full set | Done (B did not help; no full run) |
 | 7 | `06_failure_analysis.ipynb` | Where do the gains come from? Test set split into small/medium/large motion (using linear-blend PSNR as a proxy); visual comparisons | Done |
-| opt. | — | Edge loss (Sobel loss on prediction vs. ground truth), occlusion-aware blending, or a second refinement stage, only if time allows | — |
+| opt. | `07_edge_loss.ipynb` | Edge loss (Sobel loss on prediction vs. ground truth) on Method A, 5k subset | Done |
 | — | — | Presentation (Dec 15) and final report (Dec 18) | Dec 12–18 |
 
 ## Notebooks: what each one does
@@ -205,10 +205,13 @@ All numbers are on the full test set (3,782 triplets) and come from
 | v0 (midterm) | 5k (old split), 20 epochs, constant LR | 30.69 | 0.8956 |
 | v0_5k (control) | 5k, 40 epochs, cosine LR | 30.86 | 0.8995 |
 | v0_5k_rgb (no Sobel) | 5k, 40 epochs, cosine LR | 30.98 | 0.9021 |
-| flow_warp_5k (Method A) | 5k, 40 epochs, cosine LR | **32.05** | **0.9243** |
+| flow_warp_5k (Method A) | 5k, 40 epochs, cosine LR | 32.05 | 0.9243 |
+| flow_warp_edge_5k (Method A + edge loss)* | 5k, 40 epochs, cosine LR | **32.22** | **0.9275** |
 | deform_align_5k (Method B) | 5k, 40 epochs, cosine LR | 30.57 | 0.8932 |
 | v0_full | 50,813, 80 epochs, cosine LR | 33.21 | 0.9411 |
 | **flow_warp_full (Method A, final model)** | 50,813, 80 epochs, cosine LR | **33.76** | **0.9507** |
+
+*Trained in `07_edge_loss.ipynb` (Sobel edge loss, weight 0.1). Tested separately on Kaggle with the same test set and metrics; not yet in `results/test_per_image.csv`.
 
 Paired comparisons (same training budget), overall and by motion size:
 
