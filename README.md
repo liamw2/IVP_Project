@@ -7,26 +7,54 @@ prior (Sobel edges) to the network and fuses the two frames in feature space. It
 **not** a reproduction of FeatureFlow: it reuses none of its code and has no deformable
 alignment, no BDCN edge network and no second refinement stage.
 
-## Current status (Dec 10)
-
-- v0 retrained on the full training set (80 epochs, cosine LR): **best val PSNR 33.69 dB** (epoch 78).
-- Training has converged: the last 20 epochs added only ~0.1 dB. Further gains need
-  architectural changes, not more training.
-- Next: full test-set evaluation, then the ablation and the two motion experiments below.
-
 ## Plan
 
 | Step | Notebook | What it answers | Status |
 |---|---|---|---|
 | 1 | `v0_full_train.ipynb` | How far does v0 get with all data and longer training? | Done |
-| 2 | `02_test_eval.ipynb` | PSNR/SSIM on the full 3,782-triplet test set (linear blend, midterm v0, v0_full); saves per-image scores to `results/` | In progress |
-| 3 | `03_ablation_rgb_only.ipynb` | Does the Sobel edge prior help? 5k v0 (the control for all comparison runs) vs. v0 without Sobel | Dec 10 |
-| 4 | `04_flow_warp.ipynb` | **Method A.** Does explicit motion in pixel space reduce blur? | Dec 10 |
-| 5 | `05_deform_align.ipynb` | **Method B.** Does explicit alignment in feature space reduce blur? | Dec 10–11 |
-| 6 | — | Train the better of A and B on the full training set (overnight) and evaluate it on the test set | Dec 11 |
-| 7 | `06_failure_analysis.ipynb` | Where do the gains come from? Test set split into small/medium/large motion (using linear-blend PSNR as a proxy); visual comparisons | Dec 11 |
+| 2 | `02_test_eval.ipynb` | PSNR/SSIM on the full 3,782-triplet test set (linear blend, midterm v0, v0_full); saves per-image scores to `results/`. New models are added here as they are trained | Done |
+| 3 | `03_ablation_rgb_only.ipynb` | Does the Sobel edge prior help? 5k v0 (the control for all comparison runs) vs. v0 without Sobel | Done |
+| 4 | `04_flow_warp.ipynb` | **Method A.** Does explicit motion in pixel space reduce blur? | Done |
+| 5 | `04_flow_warp_full.ipynb` | Method A on the full training set (80 epochs, same settings as v0_full), started early because A already clearly beats v0 | Done |
+| 6 | `05_deform_align.ipynb` | **Method B.** Does explicit alignment in feature space reduce blur? If B beats A on the 5k subset, B is also trained on the full set | Done (B did not help; no full run) |
+| 7 | `06_failure_analysis.ipynb` | Where do the gains come from? Test set split into small/medium/large motion (using linear-blend PSNR as a proxy); visual comparisons | Done |
 | opt. | — | Edge loss (Sobel loss on prediction vs. ground truth), occlusion-aware blending, or a second refinement stage, only if time allows | — |
 | — | — | Presentation (Dec 15) and final report (Dec 18) | Dec 12–18 |
+
+## Notebooks: what each one does
+
+Run them in this order. All of them import the shared code in `data.py`, `model.py`,
+`engine.py` and `metrics.py`, so every experiment uses the same data, training loop and
+metrics. Comparison runs use the same 5k training subset, 40 epochs, cosine LR and seed.
+
+| Notebook | Main work | Outputs |
+|---|---|---|
+| `dataset_check.ipynb` | Checks the environment (PyTorch, CUDA, GPU) and that the dataset and FeatureFlow weights can be read | — |
+| `baseline.ipynb` | **Midterm record.** Linear-blend baseline and the first v0 (5k triplets, 20 epochs, old split). Do not re-run: the split has changed since | `checkpoints/v0.pt` |
+| `v0_full_train.ipynb` | Creates the train/val split (`splits/`), then trains v0 on all 50,813 training triplets for 80 epochs with a cosine LR schedule. Shows that v0 has converged, so further gains need architectural changes | `checkpoints/v0_full.pt`, `logs/v0_full.*` |
+| `02_test_eval.ipynb` | Evaluates every model on the full 3,782-triplet test set (PSNR and SSIM per image) and prints the summary table. Re-run whenever a new model is added to `methods` | `results/test_per_image.csv` |
+| `03_ablation_rgb_only.ipynb` | Trains two models under the comparison setting: **v0_5k**, the control for all comparison runs, and **v0_5k_rgb**, the same model without the Sobel input. Answers: does the Sobel edge prior help? (No) | `checkpoints/v0_5k*.pt`, `logs/v0_5k*.*` |
+| `04_flow_warp.ipynb` | Trains **Method A** (pixel-space flow warping) under the comparison setting, compares its curve with the 5k models, and visualizes the warped frames and flow magnitude | `checkpoints/flow_warp_5k.pt`, `logs/flow_warp_5k.*` |
+| `04_flow_warp_full.ipynb` | Trains Method A on the full training set with exactly the settings of `v0_full_train` (80 epochs, cosine LR). **This is our final model** | `checkpoints/flow_warp_full.pt`, `logs/flow_warp_full.*` |
+| `05_deform_align.ipynb` | Trains **Method B** (feature-space deformable alignment, "PDWN-lite") under the comparison setting, compares all 5k curves, and shows Method A's flow next to Method B's learned offsets on the same frame | `checkpoints/deform_align_5k.pt`, `logs/deform_align_5k.*` |
+| `06_failure_analysis.ipynb` | No training. Reads the per-image test scores: summary table, paired comparisons, gain by motion size, distribution of per-image gains. Then runs v0_full and Method A full on selected test triplets: largest gains, largest losses, hardest triplets, and 4 random large-motion triplets (not cherry-picked) | `results/figures/*.png` |
+
+### Where the experiment records are
+
+- **`results/test_per_image.csv`** is the main record of all experiments. It has one row
+  per test triplet (3,782 rows) and, for every model, its PSNR and SSIM on that triplet
+  (columns `<model>_psnr`, `<model>_ssim`; models: `linear_blend`, `v0_5k_midterm`,
+  `v0_full`, `v0_5k`, `v0_5k_rgb`, `flow_warp_5k`, `flow_warp_full`, `deform_align_5k`).
+  All test-set numbers in this README, including the paired comparisons and the
+  motion-bin analysis, are computed from this file, so they can be re-checked without a
+  GPU. It is written by `02_test_eval.ipynb` and read by `06_failure_analysis.ipynb`.
+- **`results/figures/`** holds the report figures made by `06_failure_analysis.ipynb`
+  (gain by motion size, gain distribution and the four sets of examples).
+  `06_failure_analysis.ipynb` itself is about 19 MB because it also stores these figures.
+- **`logs/<name>.txt` and `logs/<name>.json`** record each training run epoch by epoch
+  (training loss, validation loss, validation PSNR, learning rate, time).
+
+## Methods
 
 ### The two motion methods
 
@@ -61,13 +89,39 @@ Softmax Splatting [2] (needs a strong flow network, complex to implement), DAIN 
 Arbitrary time-step interpolation is dropped: Vimeo-90K triplets only have ground
 truth for the middle frame, so it cannot be evaluated. It goes under future work.
 
-### Open tasks that need no coding
+### Why Method B was trained only on the 5k subset
+
+The rule was set before running the experiments: A and B are first compared under the
+same 5k setting, and only the better one is trained on the full set (step 6 of the plan).
+Method B was not trained on the full set because:
+
+1. **It did not beat the control, let alone Method A.** On the test set, Method B scored
+   30.57 dB, which is 0.29 dB below v0_5k (better on only 20% of triplets) and 1.48 dB
+   below Method A trained the same way. It was worse in all three motion bins
+   (-0.34 / -0.29 / -0.25 dB), so it does not have a niche where it helps.
+2. **It did not learn the motion.** On the same frame, Method A's flow follows the moving
+   foreground (up to ~6 px), while Method B's offsets are small (max ~3 px) and scattered,
+   with no clear link to the scene motion. More data is unlikely to fix this by itself.
+3. **It is much more expensive.** It has 43% more parameters and takes 85 s per epoch on
+   the 5k subset vs. 34–36 s for v0 and Method A. By the same ratio, a full run with the
+   v0_full settings would take roughly 19 hours (estimate), compared with ~7 hours for
+   Method A, which would not fit before the presentation.
+4. **A full run would have to beat 33.76 dB.** To change our conclusion, Method B would
+   need to overtake Method A full, despite starting 1.48 dB behind at equal budget.
+
+We cannot rule out that Method B would improve with much longer training or a larger
+model (FeatureFlow trains far longer). This goes under future work, together with
+aligning the full-resolution features and replacing the residual output head.
+
+## Open tasks that need no coding
 
 - Look up FeatureFlow's reported Vimeo-90K PSNR/SSIM for the reference row of the main table.
 - Turn the midterm Introduction and Related Work into the final version. Fix two things
   from the midterm: v0 was trained on a 5,000-triplet subset (not ~51,000), and
   upsampling is *bilinear*.
 - Set up the presentation outline; numbers and figures will be filled in as they come.
+- Look through `results/figures/examples_worst.png` and `examples_hardest.png` and describe
+  the failure modes (e.g. occlusion, motion blur, lighting change) for the limitations section.
 
 ## Experiment rules
 
@@ -90,14 +144,14 @@ To keep results comparable:
 | Path | Purpose |
 |---|---|
 | `data.py` | `VimeoTriplet` dataset (`train` / `val` / `test`) and `make_splits` |
-| `model.py` | `MiniVFI` (use `use_edge=False` for the RGB-only ablation) |
+| `model.py` | `MiniVFI` (v0; `use_edge=False` for the RGB-only ablation), `MiniVFIFlow` (Method A) and `MiniVFIDeform` (Method B) |
 | `engine.py` | Charbonnier loss, `evaluate`, `train_model` (Adam + cosine LR, logging, checkpoints) |
 | `metrics.py` | `psnr`, `ssim` for one predicted frame |
 | `splits/` | `train.txt` (50,813) and `val.txt` (500). Committed so everyone uses the same split |
 | `logs/` | Per-epoch training logs and loss/PSNR history |
+| `results/` | Per-image test scores (`test_per_image.csv`) and report figures (`figures/`) |
 | `checkpoints/` | Model weights. **Not in Git** (ask Haoyuan for the files) |
-| `baseline.ipynb` | Midterm baseline. Kept as a record; **do not re-run** (the data split has changed since) |
-| `dataset_check.ipynb` | Dataset integrity check |
+| `*.ipynb` | One notebook per experiment; see "Notebooks: what each one does" above |
 
 ## Dataset
 
@@ -140,16 +194,53 @@ fixed kernels, not trained), 4 channels in total.
 Environment: PyTorch 2.7.1 + CUDA 12.8, NVIDIA RTX 5080. One epoch of full training
 takes about 5 minutes; 80 epochs take about 7 hours.
 
-## Results so far
+## Results
 
-| Method | Training | Evaluated on | PSNR (dB) | SSIM |
-|---|---|---|---|---|
-| Linear blend | — | old val (500 from test list) | 25.71 | 0.7626 |
-| v0 (midterm) | 5k, 20 epochs | old val (500 from test list) | 30.70 | — |
-| v0_full | 50,813, 80 epochs | new val (`splits/val.txt`) | 33.69 | — |
+All numbers are on the full test set (3,782 triplets) and come from
+`results/test_per_image.csv`.
 
-The old and new validation sets differ, so 30.70 and 33.69 are **not directly
-comparable**. Comparable test-set numbers come from `02_test_eval.ipynb`.
+| Method | Training | PSNR (dB) | SSIM |
+|---|---|---|---|
+| Linear blend | — | 25.61 | 0.7534 |
+| v0 (midterm) | 5k (old split), 20 epochs, constant LR | 30.69 | 0.8956 |
+| v0_5k (control) | 5k, 40 epochs, cosine LR | 30.86 | 0.8995 |
+| v0_5k_rgb (no Sobel) | 5k, 40 epochs, cosine LR | 30.98 | 0.9021 |
+| flow_warp_5k (Method A) | 5k, 40 epochs, cosine LR | **32.05** | **0.9243** |
+| deform_align_5k (Method B) | 5k, 40 epochs, cosine LR | 30.57 | 0.8932 |
+| v0_full | 50,813, 80 epochs, cosine LR | 33.21 | 0.9411 |
+| **flow_warp_full (Method A, final model)** | 50,813, 80 epochs, cosine LR | **33.76** | **0.9507** |
+
+Paired comparisons (same training budget), overall and by motion size:
+
+| Comparison | ΔPSNR | Triplets improved | Small motion | Medium | Large motion |
+|---|---|---|---|---|---|
+| No Sobel vs. v0_5k | +0.12 dB | 74% | +0.10 | +0.12 | +0.15 |
+| Method A vs. v0_5k | **+1.19 dB** | 78% | +0.82 | +1.10 | **+1.65** |
+| Method B vs. v0_5k | -0.29 dB | 20% | -0.34 | -0.29 | -0.25 |
+| Method A full vs. v0_full | **+0.56 dB** | 73% | +0.25 | +0.42 | **+1.00** |
+
+Motion size: test set split into thirds by linear-blend PSNR, a rough proxy for how much
+the two frames differ (it also depends on texture).
+
+**Key findings**
+
+- **Explicit motion is what helps.** Method A changes only v0's output head (66 extra
+  parameters) and its gain grows with motion, as expected if it comes from handling motion.
+- **Sobel edges do not help.** A Sobel map is a fixed 3×3 filter that the first convolution
+  can learn by itself. This does not contradict FeatureFlow, whose BDCN edges come from a
+  trained deep network.
+- **Method B does not help** at our scale; the reasons are in "Why Method B was trained
+  only on the 5k subset" under Methods above.
+- **More data and training help a lot** (+2.35 dB from v0_5k to v0_full), but v0 converges,
+  so further gains need architectural changes.
+- **Method A is not always better.** It is worse on 27% of triplets (worst case -5.65 dB),
+  and its mean gain (+0.56 dB) is larger than the median (+0.28 dB) because some triplets
+  improve a lot (up to +7.65 dB). Examples are in `results/figures/`.
+
+Notes: each model was trained once (one seed), so differences around 0.1 dB should not be
+over-interpreted. The midterm v0 used 500 test triplets to pick its best epoch, so its
+number is slightly optimistic (30.69 on the full test set vs. 30.70 on those 500).
+Validation PSNR from training is in `logs/` and is not used for the report.
 
 ## Evaluation
 
