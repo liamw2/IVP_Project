@@ -18,7 +18,9 @@ alignment, no BDCN edge network and no second refinement stage.
 | 5 | `04_flow_warp_full.ipynb` | Method A on the full training set (80 epochs, same settings as v0_full), started early because A already clearly beats v0 | Done |
 | 6 | `05_deform_align.ipynb` | **Method B.** Does explicit alignment in feature space reduce blur? If B beats A on the 5k subset, B is also trained on the full set | Done (B did not help; no full run) |
 | 7 | `06_failure_analysis.ipynb` | Where do the gains come from? Test set split into small/medium/large motion (using linear-blend PSNR as a proxy); visual comparisons | Done |
-| opt. | — | Edge loss (Sobel loss on prediction vs. ground truth), occlusion-aware blending, or a second refinement stage, only if time allows | — |
+| 8 | `07_edge_loss.ipynb` | Method A + edge loss (Sobel loss on prediction vs. ground truth), 5k run | Done |
+| 9 | `08_edge_eval.ipynb` | Edge PSNR and gradient error for all models on the test set | To run |
+| opt. | — | Occlusion-aware blending or a second refinement stage, only if time allows | — |
 | — | — | Presentation (Dec 15) and final report (Dec 18) | Dec 12–18 |
 
 ## Notebooks: what each one does
@@ -37,6 +39,8 @@ metrics. Comparison runs use the same 5k training subset, 40 epochs, cosine LR a
 | `04_flow_warp.ipynb` | Trains **Method A** (pixel-space flow warping) under the comparison setting, compares its curve with the 5k models, and visualizes the warped frames and flow magnitude | `checkpoints/flow_warp_5k.pt`, `logs/flow_warp_5k.*` |
 | `04_flow_warp_full.ipynb` | Trains Method A on the full training set with exactly the settings of `v0_full_train` (80 epochs, cosine LR). **This is our final model** | `checkpoints/flow_warp_full.pt`, `logs/flow_warp_full.*` |
 | `05_deform_align.ipynb` | Trains **Method B** (feature-space deformable alignment, "PDWN-lite") under the comparison setting, compares all 5k curves, and shows Method A's flow next to Method B's learned offsets on the same frame | `checkpoints/deform_align_5k.pt`, `logs/deform_align_5k.*` |
+| `07_edge_loss.ipynb` | Trains Method A + edge loss (weight 0.1) on the 5k setting and compares it with Method A | `checkpoints/flow_warp_edge_5k.pt`, `logs/flow_warp_edge_5k.*` |
+| `08_edge_eval.ipynb` | Edge PSNR (top 10% edge pixels) and gradient error on the test set, by motion size, plus edge crops. Run 02 first | `results/test_edge_per_image.csv`, `results/figures/edge_*.png` |
 | `06_failure_analysis.ipynb` | No training. Reads the per-image test scores: summary table, paired comparisons, gain by motion size, distribution of per-image gains. Then runs v0_full and Method A full on selected test triplets: largest gains, largest losses, hardest triplets, and 4 random large-motion triplets (not cherry-picked) | `results/figures/*.png` |
 
 ### Where the experiment records are
@@ -145,8 +149,8 @@ To keep results comparable:
 |---|---|
 | `data.py` | `VimeoTriplet` dataset (`train` / `val` / `test`) and `make_splits` |
 | `model.py` | `MiniVFI` (v0; `use_edge=False` for the RGB-only ablation), `MiniVFIFlow` (Method A) and `MiniVFIDeform` (Method B) |
-| `engine.py` | Charbonnier loss, `evaluate`, `train_model` (Adam + cosine LR, logging, checkpoints) |
-| `metrics.py` | `psnr`, `ssim` for one predicted frame |
+| `engine.py` | Charbonnier loss, edge loss, `evaluate`, `train_model` (Adam + cosine LR, logging, checkpoints) |
+| `metrics.py` | `psnr`, `ssim`, `edge_psnr`, `grad_error` for one predicted frame |
 | `splits/` | `train.txt` (50,813) and `val.txt` (500). Committed so everyone uses the same split |
 | `logs/` | Per-epoch training logs and loss/PSNR history |
 | `results/` | Per-image test scores (`test_per_image.csv`) and report figures (`figures/`) |

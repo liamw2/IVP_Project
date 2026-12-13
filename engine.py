@@ -5,10 +5,16 @@ from pathlib import Path
 import torch
 
 from metrics import psnr
+from model import sobel_edge
 
 
 def charbonnier_loss(pred, target, eps=1e-6):
     return torch.sqrt((pred - target) ** 2 + eps).mean()
+
+
+def edge_loss(pred, target):
+    """Charbonnier loss on Sobel edge maps."""
+    return charbonnier_loss(sobel_edge(pred), sobel_edge(target))
 
 
 @torch.no_grad()
@@ -26,7 +32,8 @@ def evaluate(model, loader, device):
     return total / n, sum(psnrs) / len(psnrs)
 
 
-def train_model(model, train_loader, val_loader, device, num_epochs, lr, name, min_lr=1e-6):
+def train_model(model, train_loader, val_loader, device, num_epochs, lr, name, min_lr=1e-6,
+                edge_weight=0.0):
     Path("checkpoints").mkdir(exist_ok=True)
     Path("logs").mkdir(exist_ok=True)
     best_path = Path("checkpoints") / f"{name}.pt"
@@ -45,7 +52,10 @@ def train_model(model, train_loader, val_loader, device, num_epochs, lr, name, m
         total, n = 0.0, 0
         for f0, ft, f1 in train_loader:
             f0, ft, f1 = f0.to(device), ft.to(device), f1.to(device)
-            loss = charbonnier_loss(model(f0, f1), ft)
+            pred = model(f0, f1)
+            loss = charbonnier_loss(pred, ft)
+            if edge_weight > 0:
+                loss = loss + edge_weight * edge_loss(pred, ft)
 
             optimizer.zero_grad()
             loss.backward()
